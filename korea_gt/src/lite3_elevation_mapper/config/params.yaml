@@ -1,0 +1,47 @@
+elevation_mapper:
+  ros__parameters:
+    # Frames: lite3_launcher's lite3_bringup (FAST-LIO + odom_relay) publishes odom -> base_link.
+    # odom is base_link's pose when FAST-LIO started, so start it with the robot standing level.
+    map_frame: odom
+    base_frame: base_link
+    # /livox/lidar is a Livox CustomMsg, so use the PointCloud2 version.
+    cloud_topics: ["/livox/points"]
+    # The depth camera comes in as an IMAGE and is turned into points here. Don't subscribe to
+    # /camera/depth/points in the group domain: it overloads the course bridge and the IMU drops
+    # from 200 to ~15-40 Hz (measured 2026-10-27). '' = no depth camera.
+    depth_image_topic: /camera/depth/image_raw
+    depth_info_topic: /camera/depth/camera_info
+    depth_stride: 3          # every 3rd pixel each way: 640x480 -> ~34k points
+    depth_scale: 0.001       # 16UC1 depth is in mm
+
+    map_size_m: 6.0          # 6 x 6 m window that follows the robot
+    resolution: 0.04         # 4 cm cells -> 150 x 150 grid
+    publish_rate_hz: 10.0
+    max_points_per_cloud: 30000
+
+    min_range: 0.15
+    max_range: 4.0
+    # Points inside this box (in base_frame, metres) are the robot itself -> ignored.
+    # Measure your robot + sensor mounts and adjust.
+    self_filter_min: [-0.40, -0.22, -0.50]
+    self_filter_max: [0.40, 0.22, 0.35]
+    max_height_above_base: 0.30
+
+    # Height std-dev of a point = noise_base + noise_per_m * range, one value per sensor in this
+    # order: cloud_topics..., then the depth image (or a single value for all). Raise a sensor's
+    # values to trust it less.
+    noise_base: [0.01, 0.01]
+    noise_per_m: [0.01, 0.01]
+    process_noise: 1.0e-5    # how fast old cells "forget"
+
+    # One scan's points in a cell -> one height: -1 = their mean, 0..1 = that quantile.
+    # 0.9 keeps the top surface, so points on a step's vertical riser don't drag the tread down.
+    # On still_01 (test/bag_eval.py) it cut the edge error from 3.5 to 0.7 cm vs the mean.
+    height_quantile: 0.9
+    # A cell's measurement counts as up to this many independent points (1 = ignore the count).
+    # Values > 1 made still_01 slightly worse, so it's off.
+    max_effective_points: 1
+
+    # odom -> base_link (FAST-LIO) lags the clouds, by ~0.5 s for the depth camera, so clouds
+    # wait up to this long for TF at their timestamp before being dropped.
+    max_tf_wait_s: 1.0

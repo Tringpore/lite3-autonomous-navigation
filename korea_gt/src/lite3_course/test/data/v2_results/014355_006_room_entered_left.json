@@ -1,0 +1,75 @@
+{
+ "reason": "room_entered",
+ "ok": true,
+ "scene": {
+  "room_type": "market",
+  "room_evidence": [
+   "food items on the floor",
+   "shopping cart"
+  ],
+  "survivors": [
+   {
+    "x_frac": 0.188,
+    "description": "person in a photo on the left wall",
+    "confidence": 0.98
+   },
+   {
+    "x_frac": 0.434,
+    "description": "person in a photo on the dark wall",
+    "confidence": 0.95
+   }
+  ],
+  "hazard": null,
+  "objects": [
+   {
+    "label": "food",
+    "x_frac": 0.31,
+    "confidence": 0.88
+   },
+   {
+    "label": "food",
+    "x_frac": 0.365,
+    "confidence": 0.9
+   },
+   {
+    "label": "food",
+    "x_frac": 0.435,
+    "confidence": 0.86
+   }
+  ],
+  "qr_code_visible": true,
+  "curtain": null,
+  "confidence": 0.72,
+  "problems": []
+ },
+ "raw": "{\"room_type\":\"market\",\"room_evidence\":[\"food items on the floor\",\"shopping cart\"],\"survivors\":[{\"x_frac\":0.188,\"description\":\"person in a photo on the left wall\",\"confidence\":0.98},{\"x_frac\":0.434,\"description\":\"person in a photo on the dark wall\",\"confidence\":0.95}],\"hazard\":null,\"objects\":[{\"label\":\"food\",\"x_frac\":0.31,\"confidence\":0.88},{\"label\":\"food\",\"x_frac\":0.365,\"confidence\":0.9},{\"label\":\"food\",\"x_frac\":0.435,\"confidence\":0.86}],\"qr_code_visible\":true,\"curtain\":null,\"confidence\":0.72}",
+ "pose": [
+  1.333,
+  1.9,
+  -2.387
+ ],
+ "trigger": {
+  "view": "left",
+  "room": [
+   0,
+   2
+  ],
+  "tile": [
+   1,
+   2
+  ],
+  "frame": "odom",
+  "room_pos": [
+   0.0,
+   2.04
+  ],
+  "room_xy": [
+   -0.017,
+   1.962
+  ]
+ },
+ "photo_stamp": 1795052635.3265474,
+ "late_s": 9.02,
+ "seconds": 8.94,
+ "image": "014355_006_room_entered_left.jpg"
+}

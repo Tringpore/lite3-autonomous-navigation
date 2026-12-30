@@ -1,0 +1,24 @@
+# slam_toolbox (online async) for the course: 2D map from the course bringup's /scan, odometry from
+# FAST-LIO (odom -> base_link). Starting values for 1 x 1 m modules with ~0.6 m walls; checked
+# offline on course_teleop_2 (scripts/bag_to_map.sh), not yet live. Same keys on Humble and Jazzy.
+slam_toolbox:
+  ros__parameters:
+    mode: mapping
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_link
+    scan_topic: /scan
+    resolution: 0.05                 # 5 cm cells: a 1 m doorway is 20 cells
+    max_laser_range: 8.0             # the arena is small; far hits are lab furniture
+    minimum_time_interval: 0.2
+    transform_publish_period: 0.05   # map -> odom at 20 Hz
+    map_update_interval: 2.0
+    minimum_travel_distance: 0.1     # add a scan every 10 cm / 10 deg (the robot is slow)
+    minimum_travel_heading: 0.17
+    use_scan_matching: true
+    use_scan_barycenter: true
+    do_loop_closing: true
+    throttle_scans: 1
+    stack_size_to_use: 40000000
+    debug_logging: false
+    tf_buffer_duration: 30.0

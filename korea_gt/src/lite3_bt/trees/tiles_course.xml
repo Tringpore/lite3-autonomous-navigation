@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The course, tile by tile (PLAN_tiles.md). The tile executor (lite3_tiles tile_executor) moves
+  the robot: every WALK / TURN / CROSS and the stairs (a CLIMB step: it calls lite3_climb's
+  /climb_stairs itself). This tree is the mission layer on top: start checks, explore, recovery,
+  and the slots for the scene teammate's photos and findings. It never drives tile by tile, and
+  the executor works without it (lab commands on /tile_executor/command).
+
+  Groot2 (Monitor, port 1667) shows on the blackboard: routine (WALK / TURN / CROSS / CLIMB),
+  tile, terrain (the terrain node's state), executor_status, explore_error.
+
+    bt_runner -p tree:=$(ros2 pkg prefix lite3_bt)/share/lite3_bt/trees/tiles_course.xml
+        TilesCourse (default): "explore exit", done (EXITED) once out of the maze
+        -p main_tree:=TilesCourseExplore: plain "explore", done (EXPLORED) when no tile is left
+        -p explore_timeout_s:=1800.0 (default) -p imu_min_hz:=120.0 -p dry_run:=false
+        -p photo_s:=0.0 (default: no photos between rooms; 1.0 = stand still 1 s per photo)
+        -p photo_spacing:=2 (tiles)
+
+  SUCCESS: EXITED / EXPLORED, then the flat gait only if the terrain node is FLAT (17 Nov C3 / C6:
+  explore ended on the slope and on the ladder, and the flat gait went out there; left as it is
+  otherwise, in the rugged gait). FAILURE: the IMU too slow, no tile grid within
+  60 s, the executor FAILED / STOPPED / timed out, or the terrain node ABORTED twice.
+-->
+<root BTCPP_format="4" main_tree_to_execute="TilesCourse">
+
+  <BehaviorTree ID="TilesCourse">
+    <SubTree ID="CourseBody" name="course: explore exit" exit="true" _autoremap="true"/>
+  </BehaviorTree>
+
+  <BehaviorTree ID="TilesCourseExplore">
+    <SubTree ID="CourseBody" name="course: explore" exit="false" _autoremap="true"/>
+  </BehaviorTree>
+
+  <BehaviorTree ID="CourseBody">
+    <!-- A failed course still writes the findings list (then fails as before) -->
+    <Fallback name="course; findings even after a failure">
+    <Sequence name="tiles course">
+      <!-- IMU check every 0.5 s for up to ~5 s: right after start the IMU is still being
+           discovered (as in cross_stairs.xml) -->
+      <RetryUntilSuccessful name="IMU ok within 5 s" num_attempts="10">
+        <Sequence>
+          <Sleep msec="500"/>
+          <IMUHealthy name="IMU rate ok?" min_hz="{imu_min_hz}" window_s="1.0" hz="{imu_hz}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <!-- the executor sets its tile grid at the first pose, and (terrain node in process)
+           needs a floor height from the map: until then it refuses "explore" -->
+      <WaitForTileGrid name="tile grid?" timeout_s="60" why="{not_ready}"/>
+      <Fallback name="explore; once more after a terrain-node abort">
+        <SubTree ID="Explore" name="explore" _autoremap="true"/>
+        <Sequence name="recover from an abort">
+          <ScriptCondition name="terrain node aborted?" code="terrain_aborted"/>
+          <!-- ~/reset: the terrain node back to FLAT, its memory cleared. On the robot the
+               abort also sent manual mode: lite3_auto again before the retry moves anything -->
+          <CallTrigger name="reset the terrain node" service="/uneven_terrain_node/reset"
+                       wait_s="3" timeout_s="5" message="{reset_message}"/>
+          <Sleep name="settle" msec="3000"/>
+          <WaitForTileGrid name="tile grid?" timeout_s="60" why="{not_ready}"/>
+          <SubTree ID="Explore" name="explore again" _autoremap="true"/>
+        </Sequence>
+      </Fallback>
+      <SubTree ID="CollectFindings" name="findings" _autoremap="true"/>
+      <SendGait name="flat gait (terrain node FLAT only)" code="0x21010300" dry_run="{dry_run}"
+                _skipIf="terrain != 'FLAT'"/>
+    </Sequence>
+    <Sequence name="failed: the findings list anyway">
+      <SubTree ID="CollectFindings" name="findings after a failure" _autoremap="true"/>
+      <AlwaysFailure name="the course failed"/>
+    </Sequence>
+    </Fallback>
+  </BehaviorTree>
+
+  <!-- The executor explores (exit = true: "explore exit"); the photo slot runs beside it and
+       is stopped when the exploring ends. The stairs are a CLIMB step inside the executor:
+       routine = CLIMB on the blackboard while it climbs. -->
+  <BehaviorTree ID="Explore">
+    <Parallel name="explore + photos" success_count="1" failure_count="1">
+      <ExploreTiles name="explore tiles" exit="{exit}" timeout_s="{explore_timeout_s}" abort_s="2.0"
+                    tile="{tile}" routine="{routine}" terrain="{terrain}" status="{executor_status}"
+                    error="{explore_error}" aborted="{terrain_aborted}"/>
+      <SubTree ID="PhotosWhileExploring" name="photos" _autoremap="true"/>
+    </Parallel>
+  </BehaviorTree>
+
+  <!-- Photos while exploring (scene teammate's /scene/trigger, TEAM_INTERFACES.md 3.2). On a
+       new tile (at least photo_spacing tiles from the photos so far, not during a CROSS /
+       CLIMB) the box asks the executor for a still moment ("photo ID S"); the executor holds
+       only between two steps on a flat tile (lite3_tiles/photo.py: never on a module or the
+       stairs), and the box sends /scene/trigger {reason, pose, frame, tile} while it holds.
+       Runs until the exploring ends; never fails. photo_s 0 (bt_runner's default since 18 Nov:
+       survivors and QR codes are only in rooms, which the room photos cover): no photos. -->
+  <BehaviorTree ID="PhotosWhileExploring">
+    <KeepRunningUntilFailure name="while exploring">
+      <ForceSuccess>
+        <PhotosOnNewTiles name="photo on new tiles" seconds="{photo_s}" spacing="{photo_spacing}"
+                          reason="frontier" photos="{photos}"/>
+      </ForceSuccess>
+    </KeepRunningUntilFailure>
+  </BehaviorTree>
+
+  <!-- After the exploring: everything /findings reported since bt_runner started (Finding),
+       confidence >= 0.6, repeats merged by id, logged and written to ~/findings_<time>.csv.
+       Never fails the course. -->
+  <BehaviorTree ID="CollectFindings">
+    <ForceSuccess>
+      <ReportFindings name="findings list" min_confidence="0.6" count="{findings}"
+                      file="{findings_file}"/>
+    </ForceSuccess>
+  </BehaviorTree>
+
+</root>

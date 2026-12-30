@@ -1,0 +1,15 @@
+# colcon output (the real workspace builds in ~/korea_gt; these are old copies)
+korea_gt/build/
+korea_gt/install/
+korea_gt/log/
+laptop_tools/ti_ws/build/
+laptop_tools/ti_ws/install/
+laptop_tools/ti_ws/log/
+__pycache__/
+*.pyc
+# course handouts: they contain the lab login details, keep them out of version control
+handouts/
+# bags live in ~/bags, never here
+*.db3
+*.mcap
+.venv/

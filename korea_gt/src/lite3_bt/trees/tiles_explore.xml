@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tile-by-tile mission (PLAN_tiles.md): the tile executor (lite3_tiles tile_executor) moves the
+  robot; this tree only says where to go. Groot2 shows the routine running for each tile
+  (WALK / TURN / CROSS / CLIMB) and the terrain node's state on the blackboard.
+  bt_runner -p tree:=$(ros2 pkg prefix lite3_bt)/share/lite3_bt/trees/tiles_explore.xml
+-->
+<root BTCPP_format="4" main_tree_to_execute="TilesExplore">
+  <!-- Lab test T9: explore every reachable tile -->
+  <BehaviorTree ID="TilesExplore">
+    <Sequence>
+      <!-- IMU check every 0.5 s for up to ~5 s: right after start the IMU is still being
+           discovered (as in cross_stairs.xml) -->
+      <RetryUntilSuccessful name="IMU ok within 5 s" num_attempts="10">
+        <Sequence>
+          <Sleep msec="500"/>
+          <IMUHealthy name="IMU rate ok?" min_hz="{imu_min_hz}" window_s="1.0"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <ExploreTiles timeout_s="{explore_timeout_s}" tile="{tile}" routine="{routine}" terrain="{terrain}"
+                    status="{executor_status}" error="{explore_error}"/>
+    </Sequence>
+  </BehaviorTree>
+
+</root>

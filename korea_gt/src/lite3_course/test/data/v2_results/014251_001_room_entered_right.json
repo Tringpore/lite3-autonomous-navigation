@@ -1,0 +1,54 @@
+{
+ "reason": "room_entered",
+ "ok": true,
+ "scene": {
+  "room_type": "other",
+  "room_evidence": [
+   "metal staircase",
+   "railings"
+  ],
+  "survivors": [
+   {
+    "x_frac": 0.175,
+    "description": "Person in a pink top in a printed photo",
+    "confidence": 0.99
+   }
+  ],
+  "hazard": null,
+  "objects": [],
+  "qr_code_visible": true,
+  "curtain": null,
+  "confidence": 0.65,
+  "problems": []
+ },
+ "raw": "{\"room_type\":\"other\",\"room_evidence\":[\"metal staircase\",\"railings\"],\"survivors\":[{\"x_frac\":0.175,\"description\":\"Person in a pink top in a printed photo\",\"confidence\":0.99}],\"hazard\":null,\"objects\":[],\"qr_code_visible\":true,\"curtain\":null,\"confidence\":0.65}",
+ "pose": [
+  0.995,
+  0.908,
+  2.317
+ ],
+ "trigger": {
+  "view": "right",
+  "room": [
+   0,
+   1
+  ],
+  "tile": [
+   1,
+   1
+  ],
+  "frame": "odom",
+  "room_pos": [
+   0.0,
+   1.02
+  ],
+  "room_xy": [
+   -0.022,
+   0.962
+  ]
+ },
+ "photo_stamp": 1795052571.1273346,
+ "late_s": 5.55,
+ "seconds": 5.53,
+ "image": "014251_001_room_entered_right.jpg"
+}

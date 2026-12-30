@@ -1,0 +1,26 @@
+# Cross one uneven-terrain cell (blocks, slats, ramps, step box, ...). Owned by the terrain teammate;
+# called by the mission tree (lite3_bt) once Nav2 has brought the robot to `entry`.
+# Same rules as ClimbStairs: cancelling = zero speed now (+ manual mode if unsafe); the server has
+# its own IMU tilt / IMU-silent stops; it drives on its `cmd_topic` parameter (the mission launch
+# remaps it to the routine input of twist_mux); it ends with the robot standing still.
+#
+# Goal
+string cell_id                          # from TerrainCells (may be empty: cross what is ahead)
+string cell_type                        # blocks | slats | ramp | step_box | unknown (a hint)
+geometry_msgs/PoseStamped entry         # where the robot stands now, facing the cell (map frame)
+geometry_msgs/PoseStamped exit          # where it should end up (frame_id empty = straight on)
+bool dry_run                            # plan and report, publish nothing that moves the robot
+float32 speed                           # m/s, 0 = the server's default
+string label                            # for log / bag names
+---
+# Result
+string outcome        # CROSSED | GAVE_UP (safe, robot still, can go elsewhere) | STOPPED (safety stop,
+                      # manual mode sent) | REFUSED (didn't start: bad goal, not facing it) | CANCELED
+string reason
+geometry_msgs/PoseStamped end_pose      # where it stopped (map or odom frame)
+---
+# Feedback
+string stage          # the server's own stage names, shown in Groot2
+float32 pitch         # deg, nose up +
+float32 roll          # deg
+float32 progress      # 0..1 across the cell (NaN if unknown)

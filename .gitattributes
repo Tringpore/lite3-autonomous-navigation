@@ -1,0 +1,6 @@
+# Linux line endings for scripts that run on the robot, on every checkout (Windows included).
+# A Windows checkout with core.autocrlf=true gave them \r\n, and bash then fails with
+# "$'\r': command not found" (start_run.sh copied from Windows, 20 Nov).
+*.sh   text eol=lf
+*.bash text eol=lf
+*.py   text eol=lf

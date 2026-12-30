@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>lite3_bt</name>
+  <version>0.1.0</version>
+  <description>Behaviour tree (BehaviorTree.CPP v4, watched live in Groot2) around the Lite3 stairs routine: IMU health, stairs ahead from the step detector, the ClimbStairs action; and the course mission (Nav2, terrain cells, gait, looks).</description>
+  <maintainer email="49112476+Tringpore@users.noreply.github.com">JJ</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>ament_index_cpp</depend>
+  <depend>behaviortree_cpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>lite3_interfaces</depend>
+  <depend>nav2_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>tf2_ros</depend>
+  <depend>transfer_interfaces</depend>
+  <exec_depend>lite3_climb</exec_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

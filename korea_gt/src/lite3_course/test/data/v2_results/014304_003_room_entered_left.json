@@ -1,0 +1,80 @@
+{
+ "reason": "room_entered",
+ "ok": true,
+ "scene": {
+  "room_type": "market",
+  "room_evidence": [
+   "food products on the floor",
+   "can and bread-like items"
+  ],
+  "survivors": [
+   {
+    "x_frac": 0.325,
+    "description": "printed photo of a woman",
+    "confidence": 0.99
+   },
+   {
+    "x_frac": 0.85,
+    "description": "person in a printed photo on the panel",
+    "confidence": 0.75
+   }
+  ],
+  "hazard": null,
+  "objects": [
+   {
+    "label": "food",
+    "x_frac": 0.668,
+    "confidence": 0.75
+   },
+   {
+    "label": "food",
+    "x_frac": 0.698,
+    "confidence": 0.91
+   },
+   {
+    "label": "food",
+    "x_frac": 0.827,
+    "confidence": 0.97
+   },
+   {
+    "label": "food",
+    "x_frac": 0.92,
+    "confidence": 0.97
+   }
+  ],
+  "qr_code_visible": true,
+  "curtain": null,
+  "confidence": 0.55,
+  "problems": []
+ },
+ "raw": "{\"room_type\":\"market\",\"room_evidence\":[\"food products on the floor\",\"can and bread-like items\"],\"survivors\":[{\"x_frac\":0.325,\"description\":\"printed photo of a woman\",\"confidence\":0.99},{\"x_frac\":0.85,\"description\":\"person in a printed photo on the panel\",\"confidence\":0.75}],\"hazard\":null,\"objects\":[{\"label\":\"food\",\"x_frac\":0.668,\"confidence\":0.75},{\"label\":\"food\",\"x_frac\":0.698,\"confidence\":0.91},{\"label\":\"food\",\"x_frac\":0.827,\"confidence\":0.97},{\"label\":\"food\",\"x_frac\":0.92,\"confidence\":0.97}],\"qr_code_visible\":true,\"curtain\":null,\"confidence\":0.55}",
+ "pose": [
+  1.115,
+  0.904,
+  -2.384
+ ],
+ "trigger": {
+  "view": "left",
+  "room": [
+   0,
+   1
+  ],
+  "tile": [
+   1,
+   1
+  ],
+  "frame": "odom",
+  "room_pos": [
+   0.0,
+   1.02
+  ],
+  "room_xy": [
+   -0.022,
+   0.962
+  ]
+ },
+ "photo_stamp": 1795052584.8906178,
+ "late_s": 9.62,
+ "seconds": 9.54,
+ "image": "014304_003_room_entered_left.jpg"
+}

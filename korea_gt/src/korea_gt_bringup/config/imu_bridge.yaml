@@ -1,0 +1,11 @@
+# Our own domain bridge: copies the Mid-360 IMU from the System Computer's domain (63) into
+# the team's domain (6) at its full ~200 Hz. The course bridge delivers it at only ~14 Hz.
+# Remapped to a new name so it never mixes with the course's /livox/imu in domain 6.
+# Only reads domain 63; publishes only into domain 6.
+name: g6_imu_bridge
+from_domain: 63
+to_domain: 6
+topics:
+  /livox/imu:
+    type: sensor_msgs/msg/Imu
+    remap: /livox/imu_full

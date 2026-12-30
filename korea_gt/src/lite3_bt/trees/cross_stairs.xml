@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cross the stairs: check the IMU rate, wait until the step detector sees the stairs, then climb
+     and go straight on down (lite3_climb climb_action_server). Open in Groot2 (Editor) to change it;
+     run it with `ros2 run lite3_bt bt_runner` and watch it in Groot2 (Monitor, port 1667).
+     {dry_run} and {imu_min_hz} come from bt_runner's parameters. -->
+<root BTCPP_format="4" main_tree_to_execute="CrossStairs">
+  <BehaviorTree ID="CrossStairs">
+    <Sequence name="cross the stairs">
+      <!-- Check the IMU every 0.5 s for up to ~5 s: right after start the IMU publisher on the robot's
+           side is still being discovered (robot-pc 4 Nov: 0 Hz after 1.5 s, preflight fine). -->
+      <RetryUntilSuccessful name="IMU ok within 5 s" num_attempts="10">
+        <Sequence>
+          <Sleep msec="500"/>
+          <IMUHealthy name="IMU rate ok?" min_hz="{imu_min_hz}" window_s="1.0" hz="{imu_hz}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <WaitForStairs name="stairs ahead?" timeout_s="10.0" consecutive="3"
+                     distance="{stairs_distance}" step_height="{step_height}" why="{no_stairs_why}"/>
+      <ClimbStairs name="climb and descend" descend="true" align="true" dry_run="{dry_run}"
+                   speed="0.15" step_speed="0.25" top_speed="0.10" down_speed="0.10" drop_min="0.06"
+                   label="bt" outcome="{climb_outcome}" reason="{climb_reason}" stage="{climb_stage}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- Node descriptions for Groot2 palette, written by bt_runner with its models option. -->
+  <TreeNodesModel>
+    <Action ID="ClimbStairs">
+      <input_port name="descend" type="bool" default="true">go straight on down the far side</input_port>
+      <input_port name="align" type="bool" default="true">turn square and sidestep onto the stairs' centre first</input_port>
+      <input_port name="dry_run" type="bool" default="false">nothing moves: /cmd_vel_dryrun, no /simple_cmd</input_port>
+      <input_port name="speed" type="double" default="0.150000">m/s up to the stairs</input_port>
+      <input_port name="step_speed" type="double" default="0.250000">m/s from 0.35 m before the first riser</input_port>
+      <input_port name="top_speed" type="double" default="0.100000">m/s from 0.30 m past the riser</input_port>
+      <input_port name="down_speed" type="double" default="0.100000">m/s down the far side</input_port>
+      <input_port name="drop_min" type="double" default="0.060000">m, smallest drop at the feet that counts as stairs down</input_port>
+      <input_port name="label" type="std::string" default="bt">for the CSV log names</input_port>
+      <output_port name="outcome" type="std::string">CROSSED, CLIMBED, GAVE_UP, ABORTED, STOPPED, REFUSED, CANCELED</output_port>
+      <output_port name="reason" type="std::string">why it stopped or gave up</output_port>
+      <output_port name="stage" type="std::string">the routine's current stage</output_port>
+    </Action>
+    <Condition ID="IMUHealthy">
+      <input_port name="min_hz" type="double" default="120.000000">lowest /imu/data rate that counts as healthy</input_port>
+      <input_port name="window_s" type="double" default="1.000000">s of messages the rate is measured over</input_port>
+      <output_port name="hz" type="double">measured rate</output_port>
+    </Condition>
+    <Condition ID="StairsAhead">
+      <input_port name="max_age_s" type="double" default="1.000000">ignore a /stairs_status older than this</input_port>
+      <output_port name="distance" type="double">m to the first riser</output_port>
+      <output_port name="step_height" type="double">m, first riser</output_port>
+      <output_port name="why" type="std::string">what the detector sees instead, when there are no stairs</output_port>
+    </Condition>
+    <Action ID="WaitForStairs">
+      <input_port name="timeout_s" type="double" default="10.000000">give up after this long</input_port>
+      <input_port name="consecutive" type="int" default="3">messages in a row that must say stairs ahead</input_port>
+      <output_port name="distance" type="double">m to the first riser</output_port>
+      <output_port name="step_height" type="double">m, first riser</output_port>
+      <output_port name="why" type="std::string">what the detector sees instead, when there are no stairs</output_port>
+    </Action>
+  </TreeNodesModel>
+</root>

@@ -1,0 +1,48 @@
+{
+ "reason": "room_entered",
+ "ok": true,
+ "scene": {
+  "room_type": "corridor",
+  "room_evidence": [
+   "metal steps",
+   "enclosed passage"
+  ],
+  "survivors": [],
+  "hazard": null,
+  "objects": [],
+  "qr_code_visible": false,
+  "curtain": null,
+  "confidence": 0.66,
+  "problems": []
+ },
+ "raw": "{\"room_type\":\"corridor\",\"room_evidence\":[\"metal steps\",\"enclosed passage\"],\"survivors\":[],\"hazard\":null,\"objects\":[],\"qr_code_visible\":false,\"curtain\":null,\"confidence\":0.66}",
+ "pose": [
+  1.026,
+  1.918,
+  2.324
+ ],
+ "trigger": {
+  "view": "right",
+  "room": [
+   0,
+   2
+  ],
+  "tile": [
+   1,
+   2
+  ],
+  "frame": "odom",
+  "room_pos": [
+   0.0,
+   2.04
+  ],
+  "room_xy": [
+   -0.017,
+   1.962
+  ]
+ },
+ "photo_stamp": 1795052621.92598,
+ "late_s": 4.49,
+ "seconds": 4.45,
+ "image": "014341_004_room_entered_right.jpg"
+}

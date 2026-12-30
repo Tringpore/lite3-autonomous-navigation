@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Course mission v1 (sample course: start on the flat tile, stairs last). A fixed route stands in
+     for exploration: for each point of {route} it crosses any terrain cell whose entry is close
+     (terrain teammate's /cross_terrain), drives there with Nav2, stops 1 s and asks for a look
+     (/scene/trigger). After the route: wait for the stairs, climb + descend, back to the flat gait.
+     Run: bt_runner with parameters tree:=<this file> and route:="x,y,yaw; ..."
+     (map frame, yaw in deg). Watch in Groot2 (Monitor, port 1667). Contracts: TEAM_INTERFACES.md -->
+<root BTCPP_format="4" main_tree_to_execute="Course">
+  <BehaviorTree ID="Course">
+    <Sequence name="course v1">
+      <RetryUntilSuccessful name="IMU ok within 5 s" num_attempts="10">
+        <Sequence>
+          <Sleep msec="500"/>
+          <IMUHealthy name="IMU rate ok?" min_hz="{imu_min_hz}" window_s="1.0" hz="{imu_hz}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <SendGait name="flat gait" code="0x21010300" dry_run="{dry_run}"/>
+      <Fallback name="route">
+        <Repeat name="each route point" num_cycles="-1">
+          <Sequence name="one leg">
+            <NextWaypoint name="next point" route="{route}" x="{wp_x}" y="{wp_y}" yaw="{wp_yaw}"
+                          index="{wp_index}" done="{route_done}"/>
+            <SubTree ID="TerrainOnTheWay" _autoremap="true"/>
+            <RetryUntilSuccessful name="Nav2, 2 tries" num_attempts="2">
+              <NavigateTo name="drive to the point" x="{wp_x}" y="{wp_y}" yaw="{wp_yaw}" frame="map"
+                          error="{nav_error}"/>
+            </RetryUntilSuccessful>
+            <Sleep name="photo settle" msec="1000"/>
+            <LookHere name="look" reason="waypoint"/>
+          </Sequence>
+        </Repeat>
+        <!-- The Repeat ends with FAILURE: fine if the route is done, a real failure otherwise -->
+        <ScriptCondition name="route done?" code="route_done"/>
+      </Fallback>
+      <WaitForStairs name="stairs ahead?" timeout_s="10.0" consecutive="3"
+                     distance="{stairs_distance}" step_height="{step_height}" why="{no_stairs_why}"/>
+      <ClimbStairs name="climb and descend" descend="true" align="true" dry_run="{dry_run}"
+                   speed="0.15" step_speed="0.25" top_speed="0.10" down_speed="0.10" drop_min="0.06"
+                   label="bt" outcome="{climb_outcome}" reason="{climb_reason}" stage="{climb_stage}"/>
+      <SendGait name="flat gait again" code="0x21010300" dry_run="{dry_run}"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <!-- A crossable terrain cell close by that hasn't been tried: drive to its entry, cross it, back
+       to the flat gait. Whatever happens, the leg carries on (a cell it gave up on stays tried). -->
+  <BehaviorTree ID="TerrainOnTheWay">
+    <Fallback name="terrain on the way">
+      <Sequence name="cross a cell">
+        <TerrainCellAhead name="cell close by?" max_dist="1.5" cell_id="{cell_id}" cell_type="{cell_type}"
+                          entry_x="{cell_x}" entry_y="{cell_y}" entry_yaw="{cell_yaw}"/>
+        <NavigateTo name="drive to the cell's entry" x="{cell_x}" y="{cell_y}" yaw="{cell_yaw}" frame="map"
+                    error="{nav_error}"/>
+        <CrossTerrain name="cross the cell" cell_id="{cell_id}" cell_type="{cell_type}" dry_run="{dry_run}"
+                      label="bt" outcome="{terrain_outcome}" reason="{terrain_reason}"/>
+        <SendGait name="flat gait after the cell" code="0x21010300" dry_run="{dry_run}"/>
+      </Sequence>
+      <AlwaysSuccess name="no cell (or gave up): carry on"/>
+    </Fallback>
+  </BehaviorTree>
+
+  <!-- Node descriptions for the Groot2 palette, written by bt_runner with its models option. -->
+  <TreeNodesModel>
+          <Action ID="ClimbStairs">
+              <output_port name="stage" type="std::string">the routine's current stage</output_port>
+              <input_port name="label" type="std::string" default="bt">for the CSV log names</input_port>
+              <input_port name="drop_min" type="double" default="0.060000">m, smallest drop at the feet that counts as stairs down</input_port>
+              <input_port name="down_speed" type="double" default="0.100000">m/s down the far side</input_port>
+              <input_port name="step_speed" type="double" default="0.250000">m/s from 0.35 m before the first riser</input_port>
+              <input_port name="speed" type="double" default="0.150000">m/s up to the stairs</input_port>
+              <output_port name="reason" type="std::string">why it stopped or gave up</output_port>
+              <input_port name="dry_run" type="bool" default="false">nothing moves: /cmd_vel_dryrun, no /simple_cmd</input_port>
+              <input_port name="align" type="bool" default="true">turn square and sidestep onto the stairs' centre first</input_port>
+              <output_port name="outcome" type="std::string">CROSSED, CLIMBED, GAVE_UP, ABORTED, STOPPED, REFUSED, CANCELED</output_port>
+              <input_port name="top_speed" type="double" default="0.100000">m/s from 0.30 m past the riser</input_port>
+              <input_port name="descend" type="bool" default="true">go straight on down the far side</input_port>
+          </Action>
+          <Action ID="CrossTerrain">
+              <output_port name="outcome" type="std::string">CROSSED, GAVE_UP, STOPPED, REFUSED, CANCELED</output_port>
+              <input_port name="label" type="std::string" default="bt">for log / bag names</input_port>
+              <input_port name="speed" type="double" default="0.000000">m/s, 0 = the server's default</input_port>
+              <output_port name="reason" type="std::string"/>
+              <input_port name="dry_run" type="bool" default="false">the server moves nothing</input_port>
+              <input_port name="cell_type" type="std::string">unknown</input_port>
+              <input_port name="cell_id" type="std::string"/>
+          </Action>
+          <Condition ID="IMUHealthy">
+              <output_port name="hz" type="double">measured rate</output_port>
+              <input_port name="window_s" type="double" default="1.000000">s of messages the rate is measured over</input_port>
+              <input_port name="min_hz" type="double" default="120.000000">lowest /imu/data rate that counts as healthy</input_port>
+          </Condition>
+          <Action ID="LookHere">
+              <input_port name="reason" type="std::string" default="frontier">room_entered, frontier, manual, ...</input_port>
+          </Action>
+          <Action ID="NavigateTo">
+              <output_port name="error" type="std::string">why it failed</output_port>
+              <input_port name="frame" type="std::string" default="map">frame of x, y, yaw</input_port>
+              <input_port name="yaw" type="double" default="0.000000">deg, heading at the goal</input_port>
+              <input_port name="y" type="double">m</input_port>
+              <input_port name="x" type="double">m</input_port>
+          </Action>
+          <Action ID="NextWaypoint">
+              <output_port name="index" type="int">1-based number of the point handed out</output_port>
+              <output_port name="yaw" type="double"/>
+              <output_port name="done" type="bool">true once every point has been handed out</output_port>
+              <output_port name="x" type="double"/>
+              <output_port name="y" type="double"/>
+              <input_port name="route" type="std::string">x,y,yaw; x,y,yaw; ... (map frame, yaw in deg)</input_port>
+          </Action>
+          <Action ID="SendGait">
+              <input_port name="dry_run" type="bool" default="false">log only, send nothing</input_port>
+              <input_port name="code" type="std::string" default="0x21010300">gait code (hex); 0x21010300 = flat slow</input_port>
+          </Action>
+          <Condition ID="StairsAhead">
+              <input_port name="max_age_s" type="double" default="1.000000">ignore a /stairs_status older than this</input_port>
+              <output_port name="why" type="std::string">what the detector sees instead, when there are no stairs</output_port>
+              <output_port name="step_height" type="double">m, first riser</output_port>
+              <output_port name="distance" type="double">m to the first riser</output_port>
+          </Condition>
+          <Condition ID="TerrainCellAhead">
+              <output_port name="entry_yaw" type="double">deg</output_port>
+              <output_port name="entry_y" type="double">map frame</output_port>
+              <output_port name="entry_x" type="double">map frame</output_port>
+              <output_port name="cell_type" type="std::string"/>
+              <output_port name="cell_id" type="std::string"/>
+              <input_port name="max_dist" type="double" default="1.500000">m from the robot to the cell's entry pose</input_port>
+          </Condition>
+          <Action ID="WaitForStairs">
+              <input_port name="consecutive" type="int" default="3">messages in a row that must say stairs ahead</input_port>
+              <input_port name="timeout_s" type="double" default="10.000000">give up after this long</input_port>
+              <output_port name="why" type="std::string">what the detector sees instead, when there are no stairs</output_port>
+              <output_port name="step_height" type="double">m, first riser</output_port>
+              <output_port name="distance" type="double">m to the first riser</output_port>
+          </Action>
+      </TreeNodesModel>
+</root>

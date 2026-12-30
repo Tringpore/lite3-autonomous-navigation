@@ -1,0 +1,52 @@
+# OPTION B ONLY (Nav2 for open-arena sections; the course runner doesn't need it).
+# Not a complete Nav2 params file: merge these keys into a COPY of lite3_launcher's Nav2 params on
+# robot-pc (~/ros2_ws/src/lite3_launcher/config/...), never edit the course's own file.
+# Untested (written 30 Oct). Check the key names against Nav2 Humble's docs when merging.
+
+controller_server:
+  ros__parameters:
+    controller_frequency: 20.0
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      motion_model: "Omni"            # the Lite3 strafes: vy is a real degree of freedom
+      time_steps: 56
+      model_dt: 0.05
+      batch_size: 1000
+      vx_max: 0.35                    # m/s; start slow, the course runner cruises at 0.30
+      vx_min: -0.20
+      vy_max: 0.15
+      wz_max: 0.6
+      vx_std: 0.2
+      vy_std: 0.15
+      wz_std: 0.4
+      critics: ["ConstraintCritic", "ObstaclesCritic", "GoalCritic", "GoalAngleCritic",
+                "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "PreferForwardCritic"]
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      global_frame: odom
+      robot_base_frame: base_link
+      rolling_window: true
+      width: 6
+      height: 6
+      resolution: 0.04                # same cells as the elevation map
+      footprint: "[[0.30, 0.20], [0.30, -0.20], [-0.30, -0.20], [-0.30, 0.20]]"   # body 548 x 370 mm + margin
+      plugins: ["terrain_layer", "inflation_layer"]
+      terrain_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        observation_sources: terrain
+        terrain:
+          topic: /traversability/obstacles   # one point per step/blocked cell, z = 0.3
+          data_type: "PointCloud2"
+          marking: true
+          clearing: false                    # the elevation map already forgets stale cells, but marks
+                                             # here stay until they leave the window. If old marks
+                                             # stick, try a StaticLayer on /traversability/grid instead
+          min_obstacle_height: 0.1
+          max_obstacle_height: 0.5
+          obstacle_max_range: 3.0
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.35
+        cost_scaling_factor: 4.0

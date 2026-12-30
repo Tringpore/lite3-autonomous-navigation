@@ -1,0 +1,30 @@
+# Cross the stairs with lite3_climb's climbing routine (and, with descend, straight on down the far
+# side). Served by `ros2 run lite3_climb climb_action_server`; the routine's own safety stops all
+# apply. Cancelling stops the robot and sends manual mode, like pressing Enter.
+#
+# Goal (0 = the routine's default)
+bool descend          # after DONE on top, go straight on down
+bool align            # turn square and sidestep onto the stairs' centre first
+bool dry_run          # publish on /cmd_vel_dryrun, send no /simple_cmd: nothing moves
+float32 speed         # m/s walking up to the stairs (0 = 0.15)
+float32 step_speed    # m/s from 0.35 m before the first riser (0 = 0.25)
+float32 top_speed     # m/s from 0.30 m past the riser (0 = 0.10)
+float32 down_speed    # m/s down the far side (0 = 0.10)
+float32 drop_min      # m, smallest drop at the feet that counts as stairs down (0 = code default 0.18)
+string label          # for the CSV log names
+bool wall_behind      # no room behind the robot: climb from where it stands and never walk
+                      # backwards (no approach to 1.0 m, no back-off retries)
+float32 standoff_min  # m, closest first riser the climb starts from (0 = code default 0.6)
+---
+# Result
+string outcome        # CROSSED | CLIMBED | GAVE_UP | ABORTED | STOPPED | REFUSED | CANCELED
+string climb          # DONE | GAVE_UP | ABORTED | '' (refused before starting)
+string descent        # DONE | GAVE_UP | ABORTED | '' (not descending)
+string reason
+---
+# Feedback
+string phase          # climb | descent
+string stage          # the routine's stage: SNAPSHOT, CLIMB, SETTLE, DESCEND, ...
+float32 pitch         # deg, nose up +
+float32 roll          # deg
+float32 progress      # m: past the first riser (climb) / past the bottom edge (descent); NaN if unknown

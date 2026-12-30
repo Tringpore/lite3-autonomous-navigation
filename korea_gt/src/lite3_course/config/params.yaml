@@ -1,0 +1,17 @@
+traversability:
+  ros__parameters:
+    map_topic: /elevation_mapper/elevation_map
+    base_frame: base_link
+    # What counts as what (metres / degrees); see lite3_course/traversability.py
+    step_min: 0.04        # smaller height changes between neighbours are not edges
+    climb_max: 0.155      # steps up to this are STEP (H-Step limit 15 cm); taller = BLOCKED
+    reach: 2              # cells each way for the plane fit and the step height (5 x 5 window)
+    step_rms: 0.015       # plane-fit residual above this = the window holds a step
+    max_slope_deg: 30.0   # RUG General's slope limit
+    min_cells: 8
+    max_std: 0.02         # same as the step detector: stale/uncertain cells are unknown
+    # Outputs
+    obstacle_z: 0.3       # z of the obstacle points (inside Nav2's obstacle height band)
+    steps_block: true     # steps are obstacles for Nav2 (the course runner crosses them by routine)
+    corridor_ahead: [0.4, 1.6]   # m ahead of base_link checked for corridor walls
+    corridor_half_search: 1.5    # m either side

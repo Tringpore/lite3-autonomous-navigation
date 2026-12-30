@@ -1,0 +1,35 @@
+step_detector:
+  ros__parameters:
+    map_topic: /elevation_mapper/elevation_map
+    base_frame: base_link
+
+    # Corridor straight ahead of base_link that is checked (metres).
+    x_min: 0.25          # the camera sees the ground from ~0.3 m ahead
+    x_max: 2.0
+    half_width: 0.15     # either side of the centre line (the robot is ~0.3 m wide)
+    n_slices: 7          # lines sampled across the corridor
+    sample: 0.02         # m between samples along it
+    min_known_frac: 0.4  # share of the lines that must see a spot to trust it
+
+    # What counts as what (metres).
+    step_min: 0.04       # smaller height changes = same level
+    max_step: 0.22       # bigger rises = wall, bigger falls = drop (Lite3 spec: 18 cm stairs)
+    level_tol: 0.025     # samples within this of each other form a flat level
+    level_len: 0.06      # length of flat profile needed to accept a new level
+    max_riser: 0.10      # how far the height may take to settle on a new level
+    gap_bridge: 0.06     # unknown holes up to this long are ignored
+    level_window: 0.15   # length of each level used to measure its height
+    angle_half_width: 0.35  # the edge angle is fitted across this wider strip...
+    angle_slices: 15        # ...using this many lines
+    align_min_deg: 3.0      # if the stairs look turned by 3-45 deg, turn the corridor to face
+    align_max_deg: 45.0     # them squarely before measuring (distances are then square to the edges)
+
+    # Hidden-step safety (the first visible ground is not always the ground under the feet):
+    body_height: 0.345      # base_link above the ground when standing (measured 0.334-0.354 m); 0 = off
+    hidden_step_tol: 0.07   # first visible ground this far from (base z - body_height) = hidden step
+    body_check_max_pitch: 5.0  # deg; skip that check while the body is pitched (it moves base_link)
+    max_near_blind: 0.65    # nothing seen closer than this = 'unknown' right in front
+
+    # Cells less sure than this (std-dev, m) count as unknown. Unseen cells grow less sure over
+    # time, so this also forgets stale memory (~3-4 s with the mapper's defaults). 0 = off.
+    max_std: 0.02

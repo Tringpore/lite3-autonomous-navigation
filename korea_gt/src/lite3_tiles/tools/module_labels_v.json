@@ -1,0 +1,20 @@
+{
+ "_note": "The V runs (19-21 Nov), labelled from the course layouts the runs were set up as (a reviewer, 21 Nov; the sim layouts, not checked tile by tile against the mosaics), in each bag's own tile grid (/tiles/markers). Course 3: start (0,0), ladder (1,0), blocks (1,1), the low tile (1,2) ~13 cm down before the stairs (0,2) (climbed along -u), the exit (-1,2), a room with props (survivor pictures, boxes, QR stands) at (0,1). Course 2 copy: ramps (1,0), ladder (1,1), the room (0,2). Kinds beyond module_labels.json's: 'lowflat' (a sunken flat tile), 'room' (a room's floor with its props). Used by stairs_eval.py.",
+ "groups": {
+  "course3_V": {
+   "bags": ["tiles_V2", "tiles_V4", "tiles_V5", "tiles_V6", "tiles_V7", "tiles_V8", "tiles_V9",
+            "tiles_V11", "tiles_V12", "tiles_V13", "tiles_V24", "tiles_V26", "tiles_V30",
+            "tiles_V40", "tiles_V41", "tiles_V44", "tiles_V45", "tiles_V46", "tiles_V47",
+            "tiles_V48", "tiles_V49", "tiles_V52", "tiles_V53", "tiles_V54"],
+   "tiles": {"0,0": ["flat", null], "1,0": ["ladder", null], "1,1": ["blocks", null],
+             "1,2": ["lowflat", null], "0,2": ["stairs", null], "-1,2": ["flat", null],
+             "0,1": ["room", null]}
+  },
+  "course2_V": {
+   "bags": ["tiles_V14", "tiles_V16", "tiles_V17", "tiles_V18", "tiles_V19", "tiles_V58",
+            "tiles_V59", "tiles_V60", "tiles_V61"],
+   "tiles": {"0,0": ["flat", null], "1,0": ["ramps", null], "1,1": ["ladder", null],
+             "0,1": ["flat", null], "0,2": ["room", null]}
+  }
+ }
+}

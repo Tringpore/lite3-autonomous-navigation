@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  tiles_course.xml cut down to watch live in free Groot2, which monitors trees of at most 20
+  nodes (behaviortree.dev/groot: "Monitor & Log Visualizer: 20 nodes"; tiles_course.xml has 37).
+  Same start checks, explore and abort retry, same flat gait at the end. Left out: the photo
+  slot (PhotosOnNewTiles) and the findings list (ReportFindings), i.e. the vision teammate's
+  parts: use tiles_course.xml once those are in. 15 nodes each tree.
+
+    bt_runner -p tree:=$(ros2 pkg prefix lite3_bt)/share/lite3_bt/trees/tiles_monitor.xml
+        TilesMonitor (default): "explore exit", done (EXITED) once out of the maze
+        -p main_tree:=TilesMonitorExplore: plain "explore", done (EXPLORED) when no tile is left
+        -p explore_timeout_s:=1800.0 -p imu_min_hz:=120.0 -p dry_run:=false
+
+  Groot2: Monitor, this computer's address, port 1667. (The blackboard view is Groot2 PRO only:
+  routine / tile / terrain also print in bt_runner's terminal.)
+-->
+<root BTCPP_format="4" main_tree_to_execute="TilesMonitor">
+
+  <BehaviorTree ID="TilesMonitor">
+    <Sequence name="tiles course (explore exit)">
+      <RetryUntilSuccessful name="IMU ok within 5 s" num_attempts="10">
+        <Sequence>
+          <Sleep msec="500"/>
+          <IMUHealthy name="IMU rate ok?" min_hz="{imu_min_hz}" window_s="1.0" hz="{imu_hz}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <WaitForTileGrid name="tile grid?" timeout_s="60" why="{not_ready}"/>
+      <Fallback name="explore; once more after a terrain-node abort">
+        <ExploreTiles name="explore exit" exit="true" timeout_s="{explore_timeout_s}" abort_s="2.0"
+                      tile="{tile}" routine="{routine}" terrain="{terrain}" status="{executor_status}"
+                      error="{explore_error}" aborted="{terrain_aborted}"/>
+        <Sequence name="recover from an abort">
+          <ScriptCondition name="terrain node aborted?" code="terrain_aborted"/>
+          <CallTrigger name="reset the terrain node" service="/uneven_terrain_node/reset"
+                       wait_s="3" timeout_s="5" message="{reset_message}"/>
+          <Sleep name="settle" msec="3000"/>
+          <WaitForTileGrid name="tile grid?" timeout_s="60" why="{not_ready}"/>
+          <ExploreTiles name="explore exit again" exit="true" timeout_s="{explore_timeout_s}"
+                        abort_s="2.0" tile="{tile}" routine="{routine}" terrain="{terrain}"
+                        status="{executor_status}" error="{explore_error}"
+                        aborted="{terrain_aborted}"/>
+        </Sequence>
+      </Fallback>
+      <SendGait name="flat gait (terrain node FLAT only)" code="0x21010300" dry_run="{dry_run}"
+                _skipIf="terrain != 'FLAT'"/>
+    </Sequence>
+  </BehaviorTree>
+
+  <BehaviorTree ID="TilesMonitorExplore">
+    <Sequence name="tiles course (explore)">
+      <RetryUntilSuccessful name="IMU ok within 5 s" num_attempts="10">
+        <Sequence>
+          <Sleep msec="500"/>
+          <IMUHealthy name="IMU rate ok?" min_hz="{imu_min_hz}" window_s="1.0" hz="{imu_hz}"/>
+        </Sequence>
+      </RetryUntilSuccessful>
+      <WaitForTileGrid name="tile grid?" timeout_s="60" why="{not_ready}"/>
+      <Fallback name="explore; once more after a terrain-node abort">
+        <ExploreTiles name="explore" exit="false" timeout_s="{explore_timeout_s}" abort_s="2.0"
+                      tile="{tile}" routine="{routine}" terrain="{terrain}" status="{executor_status}"
+                      error="{explore_error}" aborted="{terrain_aborted}"/>
+        <Sequence name="recover from an abort">
+          <ScriptCondition name="terrain node aborted?" code="terrain_aborted"/>
+          <CallTrigger name="reset the terrain node" service="/uneven_terrain_node/reset"
+                       wait_s="3" timeout_s="5" message="{reset_message}"/>
+          <Sleep name="settle" msec="3000"/>
+          <WaitForTileGrid name="tile grid?" timeout_s="60" why="{not_ready}"/>
+          <ExploreTiles name="explore again" exit="false" timeout_s="{explore_timeout_s}"
+                        abort_s="2.0" tile="{tile}" routine="{routine}" terrain="{terrain}"
+                        status="{executor_status}" error="{explore_error}"
+                        aborted="{terrain_aborted}"/>
+        </Sequence>
+      </Fallback>
+      <SendGait name="flat gait (terrain node FLAT only)" code="0x21010300" dry_run="{dry_run}"
+                _skipIf="terrain != 'FLAT'"/>
+    </Sequence>
+  </BehaviorTree>
+
+</root>

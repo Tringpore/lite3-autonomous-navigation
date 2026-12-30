@@ -1,0 +1,18 @@
+# terrain_mask (korea_gt_bringup): elevation map -> Nav2 keepout mask. See korea_gt_bringup/terrain_mask.py.
+terrain_mask:
+  ros__parameters:
+    elevation_topic: /elevation_mapper/elevation_map
+    map_frame: map
+    base_frame: base_link
+    rate_hz: 1.0          # mask updates per second (Nav2 reloads the whole mask on each change)
+    resolution: 0.05      # m, same as the costmaps
+    up: 0.06              # m above the floor = keep out (blocks, slats, ramps, stairs)
+    down: 0.06            # m below the floor = keep out (holes, drop-offs)
+    step: 0.06            # m height jump to a neighbouring 4 cm cell = keep out (edges)
+    max_std: 0.03         # m, ignore height-map cells less certain than this
+    max_dist: 2.5         # m from the robot: farther cells are too noisy to trust
+    clear_radius: 0.45    # m around the robot never published as keep-out
+    score_on: 2           # updates in a row (net) a cell must read as terrain to become keep-out
+    score_max: 4          # cap, so a cell that's cleared (person walked off) fades in a few updates
+    on_floor_tol: 0.06    # m: robot base this far off its start height = up on terrain, mask frozen
+    max_size_m: 60.0

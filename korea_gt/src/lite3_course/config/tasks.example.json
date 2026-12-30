@@ -1,0 +1,7 @@
+{
+  "M01": {"task_type": "object", "label": "medical_kit"},
+  "M02": {"task_type": "hazard", "label": "high_voltage"},
+  "M03": {"task_type": "survivor", "near": "M04"},
+  "M04": {"task_type": "qr"},
+  "M05": {"task_type": "survivor", "exclude": ["M03"]}
+}

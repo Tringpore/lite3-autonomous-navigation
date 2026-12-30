@@ -1,0 +1,278 @@
+# lite3_uneven_terrain parameters, for the korea_gt stack (robot-pc).
+#
+# '/**' applies to every node of this package (supervisor and preflight_check).
+#
+# Rules (test/test_params.py enforces them):
+#   - every key here must exist in lite3_uneven_terrain/params.py
+#   - floats need a decimal point (1.0, not 1), or ROS rejects the type
+#   - gait codes are strings ("0x21010300")
+# Units: metres, seconds, radians, unless the name ends in _deg or _dps.
+#
+# v0.4.0 (6 Nov): see the manual_1 notes below
+# v0.3.0 (5 Nov):
+#   height_map.use_mapper_step   the classifier reads the mapper's 'step' layer
+#   align.standoff 0.11 -> 0.35  square up, pick the lane and switch gait 0.35 m out,
+#                                then walk in rugged (turning at 10 cm could touch the edge)
+#   align lane_*                 lane scored over the whole module, centre fallback
+#   crossing                     straight on with heading + lane hold; planner only after
+#                                the middle if planner_after_mid (off by default)
+#   crossing.merge_gap           back-to-back modules stay one rugged zone
+#   exit_check                   rear feet past the zone far edge, IMU vs standing attitude
+# terrain_3/4/5 bags (6 Nov, live, all aborted):
+#   align.pos_tolerance / yaw_tolerance_deg / converge_*   the approach hunted round the target
+#   crossing.wall_core_half_width / side_clearance        doorway posts stopped the walk-in
+# manual_2 bag (6 Nov, second manual run, replayed through the whole pipeline):
+#   crossing.wall_min_cells      single tall cells / steep-edge floor cells stopped the walk
+#   ground.relevel_*             the floor follows the robot down off the course platform
+# manual_1 bag (6 Nov: ladder, wedges, blocks walked over and turned on by hand):
+#   classifier.region_height_percentile / fringe_cells   a region's height is its interior,
+#                                not its highest cell (always the foot of a wall)
+#   ground                       floor = the level nearest the feet (the course is on a platform)
+#   height_map.memory_s          cells under the feet keep their class after the map forgets them
+#   height_map.deep_is_obstacle  holes deeper than band_below are obstacles
+#   crossing.wall_* / planner_when_blocked   stop for walls on the terrain, let the planner turn
+#   crossing.stuck_*, safety.max_roll_deg / max_pitch_deg   stuck and tip-over aborts
+#   align.clearance_*            keep lanes off the walls
+# terrain_1 / terrain_2 bags (5 Nov):
+#   classifier.stairs_platform_cells 3 -> 5   the module's far wall was read as stairs
+#   trigger.miss_ticks           a missed tick no longer restarts the debounce
+#   trigger.pending_hold_s       step mode keeps the robot still after a withdrawn trigger
+# wedge_still bag (5 Nov):
+#   ground                       floor = lowest flat level; refuse a floor above the feet
+#   classifier.max_region_height 0.20 -> 0.24 (the ramps box peaks at 0.217 m)
+
+/**:
+  ros__parameters:
+    node:
+      rate_hz: 20.0
+      debug_rate_hz: 2.0
+      dry_run: true              # true: nothing is sent to the robot (preview topics only)
+      step_mode: false           # true: every transition waits for ~/continue
+      enabled: true
+      odom_frame_fallback: "odom"
+      log_every_tick: false
+      still_max_rate_dps: 10.0   # standing attitude baseline (tilt trigger) once this still
+      imu_rate_units: "rad"      # units of /imu/data angular_velocity; preflight checks it
+      idle_release_s: 1.0        # no planner for this long: stop publishing /cmd_vel
+
+    topics:
+      odom: "/odom"                                    # lite3_launcher odom_relay
+      elevation_map: "/elevation_mapper/elevation_map" # lite3_elevation_mapper
+      imu: "/imu/data"                                 # Lite3 body IMU (course bridge)
+      cmd_in: "/cmd_vel_nav"                           # planner output (or a test publisher)
+      cmd_out: "/cmd_vel"                              # to the robot
+      gait_cmd: "/simple_cmd"                          # transfer_interfaces/MotionSimpleCMD
+
+    height_map:                  # how the mapper's cells are read
+      max_std: 0.05              # less certain cells are unknown (0.05 m keeps ~20 s of memory)
+      band_below: 0.3            # cells lower than ground - this are unknown
+      obstacle_min_height: 0.25  # cells this far above the ground are obstacles
+      use_mapper_step: true      # local step feature = the mapper's 'step' layer
+      deep_is_obstacle: true     # measured cells under ground - band_below: holes, obstacles
+      memory_s: 120.0            # remember cell classes this long (cells under the feet)
+      memory_radius: 1.0         # ... within this radius of the robot (never starts an approach)
+
+    robot:                       # Motion Development Guide, 1.2.1
+      body_length: 0.548
+      body_width: 0.37
+      foot_x: 0.1745
+      foot_y: 0.164
+      foot_radius: 0.02
+      nominal_base_height: 0.345 # replaced by the map estimate after start-up (see log)
+
+    ground:
+      ring_radius: 1.2
+      min_cells: 30
+      alpha: 0.2
+      max_jump: 0.08
+      level_bin: 0.02            # floor = the flat level nearest the feet (2 cm bins)
+      max_above_feet: 0.05       # refuse a 'floor' higher than this above the feet
+      guess_base_height: 0.0     # the floor before the map gives it: base z - this (0: nominal)
+      max_below_feet: 0.0        # first estimate only, 0 = off: lower than this below them
+                                 # (ladder slot bottoms); lite3_tiles sets 0.05
+      wide_min_cells: 0          # first estimate > 5 cm off the feet needs this many cells
+                                 # (0 = off); lite3_tiles sets 200
+      floor_min_cells: 100       # ... among levels this big (a module top is not the floor)
+      relevel_count: 10          # a new level under the feet this many maps in a row: new floor
+      relevel_tolerance: 0.06
+      relevel_radius: 0.6        # ... with this share of the cells within this radius
+      relevel_share: 0.8         # smooth and on that level (not the ladder's slot bottoms)
+      relevel_share_hint: 0.55   # ... while the owner says: level on a known flat tile (level_hint)
+      relevel_on_terrain: true   # 18 Nov D1: the relevel also while crossing / rugged hold
+      relevel_min_jump: 0.04     # ... there a level this far off is a new one
+      rugged_stance_drop: 0.07   # ... and the feet may be this much higher (rugged stance)
+
+    classifier:
+      step_window: 3
+      step_threshold: 0.04       # 4 cm local step counts as uneven
+      rough_window: 3
+      rough_threshold: 0.02
+      height_threshold: 0.05     # 5 cm above / below the floor counts as uneven
+      slope_threshold_deg: 15.0
+      slope_min_step: 0.01
+      obstacle_step: 0.25        # Lite3 climbs ~18 cm; above 25 cm is an obstacle
+      min_region_cells: 12
+      max_region_height: 0.24    # taller regions are left to lite3_climb (ramps box: 0.217)
+      region_height_percentile: 95.0   # region height = this percentile over its interior
+      fringe_cells: 1            # interior: this far from obstacle / unknown cells (wall feet)
+      min_interior_cells: 6
+      stairs_check: true         # regions next to a raised platform (stairs) are left too
+      stairs_wall_height: 0.42   # taller obstacle cells are walls / side frames
+      stairs_search_cells: 3
+      stairs_platform_cells: 5   # obstacle block this many cells across = a platform (3 flagged the module's far wall)
+      stairs_min_platform_cells: 8    # ... and this many cells after that (a tread, not a bit of wall)
+      stairs_step_min: 0.06      # stairs: the region is one flat level at least this high ...
+      stairs_flat_share: 0.5     # ... holding this share of its interior cells
+      stairs_level_tol: 0.015    # ... within +- this of the level
+
+    trigger:
+      lookahead: 1.2
+      corridor_margin: 0.08
+      debounce_ticks: 3
+      min_travel_speed: 0.03
+      feet_on_uneven_min: 1
+      cooldown: 1.0
+      miss_ticks: 10             # ticks without terrain in view before the debounce restarts
+      pending_hold_s: 2.0        # step mode: stay still this long after a withdrawn trigger
+      imu_tilt_deg: 4.0          # body tilt that triggers rugged on unmapped ground (0 = off)
+      imu_tilt_window: 0.4
+
+    align:
+      standoff: 0.35             # front feet to the DETECTED edge at the stop / gait switch
+      edge_radius: 0.35
+      edge_detect_height: 0.02
+      min_edge_bins: 4
+      max_edge_residual: 0.03
+      snap_angle_deg: 6.0
+      max_edge_angle_deg: 35.0
+      lateral_search: 0.25       # lanes tried +- this around the module centre
+      line_snap_deg: 12.0
+      max_shift: 0.45            # ... never more than this sideways from the robot's line
+      entry_depth: 0.15          # first step measured over this depth
+      lane_depth: 1.4            # lane scored over this length (modules are ~1.2 m)
+      strip_half_width: 0.04
+      entry_weight: 1.0          # x worst |first-step height - current foot height|
+      lane_weight: 1.0           # x worst step along either foot track
+      unknown_weight: 0.1        # x share of unmapped samples on the tracks
+      lateral_weight: 0.1        # x metres from the module centre
+      centre_margin: 0.02        # a lane must beat the centre by this, else centre
+      lane_bias: 0.0             # m (+ left): move that centre (lite3_tiles sets it per crossing)
+      bias_weight: 0.5           # lateral_weight while lane_bias is set
+      lane_hysteresis: 0.02      # a new lane must beat the locked lane by this
+      body_clearance: 0.03
+      clearance_soft: 0.1        # lanes this close to a wall pay clearance_weight per metre
+      clearance_weight: 0.2
+      pos_tolerance: 0.06        # per axis / sqrt(2); 0.03 hunted round the target (terrain_4/5)
+      yaw_tolerance_deg: 5.0
+      settle_time: 0.5
+      converge_factor: 2.0       # within 2x the tolerances for converge_time: switch anyway
+      converge_time: 3.0
+      kp_lin: 1.0
+      kp_yaw: 1.5
+      max_vx: 0.2
+      max_vy: 0.12
+      max_wz: 0.5
+      min_lin_cmd: 0.05          # Robot 3 obeyed 0.05 m/s sideways (29 Oct)
+      min_ang_cmd: 0.2           # ... and 0.2 rad/s turning
+      rotate_first_deg: 25.0
+      timeout: 20.0
+      replan_threshold: 0.03
+      replan_min_distance: 0.25
+      plan_lost_timeout: 1.5
+
+    gait:
+      flat_code: "0x21010300"    # flat slow (official list; works on Robot 3, 6 Nov)
+      rugged_code: "0x21010401"  # RUG general (official list; works across the terrain, 6 Nov).
+                                 # H-Step 0x21010407 (lite3_climb, stairs) is the alternative
+      cmd_size: 0
+      cmd_type: 0
+      send_times: 3              # like lite3_climb: the course bridge can lose one
+      send_gap: 0.5
+      settle_time: 2.0           # rugged: 20 Nov bags, settled ~2.0 s after the first code (was 2.5)
+      flat_settle_time: 1.5      # flat: settled ~1.5 s after the first code (was 2.5)
+      settle_max_rate_dps: 25.0  # RMS of roll / pitch rate over 0.5 s
+      settle_timeout: 6.0
+
+    crossing:
+      straight_speed: 0.15       # walk in and across at this speed (rugged gait)
+      max_vx: 0.2
+      max_vy: 0.08
+      max_wz: 0.35
+      heading_kp: 1.2            # hold the entry heading
+      lateral_kp: 1.0            # hold the chosen lane (stay off the walls)
+      lateral_tolerance: 0.03
+      line_max_yaw_deg: 20.0
+      centre_first_tol: 0.04
+      centre_first_max: 0.20
+      centre_first_time: 5.0
+      side_step_max: 0.08
+      planner_after_mid: false   # true: planner may steer after the middle (all feet on)
+      planner_max_wz: 0.15       # ... with its turn rate capped at this
+      planner_timeout: 0.5
+      max_time: 30.0
+      exit_margin: 0.06          # rear feet this far past the zone's far edge
+      lane_margin: 0.04
+      module_gap: 0.3            # gaps under this are one module (ladder slots ~15 cm)
+      merge_gap: 1.0             # next module closer than this ahead: stay rugged
+      no_contact_distance: 0.8   # walked this far from the switch pose without touching
+      max_unknown_feet: 1
+      wall_lookahead: 0.6        # obstacles searched this far past the front feet
+      wall_stop_distance: 0.4    # no forward motion closer than this: room to turn on the spot
+                                 # (0.2 hit the ladder's end wall while turning, ladder_5)
+      wall_clearance: 0.03
+      wall_min_cells: 3          # solid (tall / deep) cells in the way before it is a wall
+      wall_min_height: 0.25      # ... tall cells from this above the floor (0.35 let the robot
+                                 # step off the ladder, but walk into 0.30 m blocks: off)
+      wall_core_half_width: 0.185 # ... in front of the body (half its width); posts beside it are not
+      side_clearance: 0.05       # sidestep away from solid cells closer than this to a side
+      planner_when_blocked: true # blocked: the planner steers for the rest of the zone
+      blocked_timeout: 10.0      # blocked, no planner: ABORTED after this
+      stuck_time: 8.0            # walking this long without moving stuck_distance: ABORTED
+      stuck_distance: 0.08
+      # the roller (lite3_tiles sets these for a roller crossing): straight_speed to dash_gap
+      # before the pipe (cells dash_height over the floor), stand dash_pause s, then dash_speed
+      dash: false
+      dash_gap: 0.10
+      dash_pause: 1.0
+      dash_speed: 0.45
+      dash_height: 0.12
+      dash_lookahead: 1.2
+      dash_max_creep: 1.2
+      dash_go_max: 1.0           # the dash ends after this far (m) at the latest
+      dash_pipe_band: 0.45       # with dash, once confirmed: near face + this is no wall
+      dash_pipe_before: 0.20     # ... and from this far before the near face
+      dash_pipe_max: 0.45        # a pipe reads lower than this; taller there: a wall
+      dash_confirm_maps: 3       # pipe seen clear in the wall search this often: confirmed
+      dash_confirm_reach: 1.0    # ... from this far ahead of the front feet (22 Nov F3)
+      dash_top_band: 0.08        # the pipe: within this of the highest (non-wall) cells ahead
+      dash_blind_max: 2.0        # dash: straight on through odometry jumps this long at most
+      dash_clear_m: 0.25         # dash ends: the rear feet this far past the pipe's near face
+      dash_wall_min_cells: 10    # dash, from go: a wall needs this many cells
+      dash_wall_tilt_deg: 6.0    # ... only with the body tilted more than this (on the pipe)
+
+    exit_check:                  # IMU confirmation, against the standing attitude
+      confirm_time: 1.2          # about 4 to 5 steps of 'clear and level'
+      imu_window: 1.2            # averaged: H-Step rocks the body 2 to 3 deg on flat floor
+      imu_mean_tol_deg: 3.0
+      imu_std_tol_deg: 1.5
+      min_imu_samples: 15
+      imu_timeout: 4.0
+
+    safety:
+      odom_timeout: 0.3
+      map_timeout: 1.0
+      imu_timeout: 0.5
+      stop_if_blind: false
+      max_vx: 0.8
+      max_vy: 0.4
+      max_wz: 1.0
+      odom_jump_max: 0.05        # lite3_climb's FAST-LIO jump filter
+      odom_bad_n: 10
+      odom_max_speed: 0.8        # ... plus this speed x the gap: own motion is no jump
+      odom_z_jump_max: 0.15      # ... and a lasting shift this far up / down is never taken
+      odom_release_s: 3.0        # ran away, then steady this long: carry on from there (0: hold)
+      odom_release_max_m: 0.5    # ... only this close to the last good pose (C1: 7 m off, held)
+      manual_on_abort: true      # ABORTED / Ctrl+C while driving: send manual mode
+      max_roll_deg: 30.0         # tip-over guard while driving (manual_1 peaked at 10 / 18)
+      max_pitch_deg: 35.0
+      tilt_window: 0.3

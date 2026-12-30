@@ -1,0 +1,49 @@
+{
+ "reason": "room_entered",
+ "ok": true,
+ "scene": {
+  "room_type": "other",
+  "room_evidence": [
+   "desks",
+   "office chairs",
+   "computer monitors"
+  ],
+  "survivors": [],
+  "hazard": null,
+  "objects": [],
+  "qr_code_visible": false,
+  "curtain": null,
+  "confidence": 0.9,
+  "problems": []
+ },
+ "raw": "{\"room_type\":\"other\",\"room_evidence\":[\"desks\",\"office chairs\",\"computer monitors\"],\"survivors\":[],\"hazard\":null,\"objects\":[],\"qr_code_visible\":false,\"curtain\":null,\"confidence\":0.9}",
+ "pose": [
+  1.24,
+  1.831,
+  3.119
+ ],
+ "trigger": {
+  "view": "centre",
+  "room": [
+   0,
+   2
+  ],
+  "tile": [
+   1,
+   2
+  ],
+  "frame": "odom",
+  "room_pos": [
+   0.0,
+   2.04
+  ],
+  "room_xy": [
+   -0.017,
+   1.962
+  ]
+ },
+ "photo_stamp": 1795052628.967024,
+ "late_s": 2.43,
+ "seconds": 2.38,
+ "image": "014348_005_room_entered_centre.jpg"
+}
